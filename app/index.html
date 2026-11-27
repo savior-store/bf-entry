@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Black Friday Deal Finder</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0d1117;
+    --bg-elevated: #161b22;
+    --fg: #e6edf3;
+    --fg-muted: #8b949e;
+    --accent: #58a6ff;
+    --accent-hover: #79c0ff;
+    --green: #3fb950;
+    --red: #f85149;
+    --orange: #d29922;
+    --border: #30363d;
+    --card-bg: #161b22;
+    --input-bg: #0d1117;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { color: var(--accent-hover); text-decoration: underline; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 16px; width: 100%; flex: 1; }
+  header { padding: 16px 0; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  h1 { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.025em; }
+  .subtitle { color: var(--fg-muted); font-size: 0.95rem; margin-top: 4px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; padding: 16px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 8px; }
+  .control-group { display: flex; flex-direction: column; gap: 4px; min-width: 140px; flex: 1; }
+  .control-group label { font-size: 0.75rem; font-weight: 600; color: var(--fg-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .control-group select, .control-group input {
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    width: 100%;
+  }
+  .control-group select:focus, .control-group input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.15);
+  }
+  .search-box { flex: 2; min-width: 200px; }
+  .deals-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .deal-card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .deal-card:hover { border-color: var(--accent); box-shadow: 0 4px 12px rgba(88, 166, 255, 0.1); }
+  .deal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .deal-title { font-size: 1rem; font-weight: 600; line-height: 1.3; }
+  .deal-signal {
+    font-size: 0.7rem; font-weight: 600; padding: 3px 8px; border-radius: 999px;
+    text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; flex-shrink: 0;
+  }
+  .signal-true-low { background: rgba(63, 185, 80, 0.15); color: var(--green); border: 1px solid var(--green); }
+  .signal-strong-price { background: rgba(88, 166, 255, 0.15); color: var(--accent); border: 1px solid var(--accent); }
+  .signal-routine-sale { background: rgba(210, 153, 34, 0.15); color: var(--orange); border: 1px solid var(--orange); }
+  .signal-inflated { background: rgba(248, 81, 73, 0.15); color: var(--red); border: 1px solid var(--red); }
+  .deal-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; font-size: 0.8rem; color: var(--fg-muted); }
+  .deal-meta span { display: flex; align-items: center; gap: 4px; }
+  .deal-prices { display: flex; align-items: baseline; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .deal-price { font-size: 1.25rem; font-weight: 600; color: var(--green); }
+  .deal-was { font-size: 0.95rem; color: var(--fg-muted); text-decoration: line-through; }
+  .deal-discount { background: var(--green); color: var(--bg); font-size: 0.7rem; font-weight: 600; padding: 2px 8px; border-radius: 4px; }
+  .deal-footer { display: flex; justify-content: space-between; align-items: center; padding-top: 12px; border-top: 1px solid var(--border); }
+  .deal-store { font-size: 0.8rem; color: var(--fg-muted); }
+  .deal-store strong { color: var(--fg); }
+  .deal-link { display: inline-flex; align-items: center; gap: 4px; font-size: 0.8rem; font-weight: 500; padding: 6px 12px; background: var(--accent); color: var(--bg); border-radius: 6px; text-decoration: none; transition: background 0.15s; }
+  .deal-link:hover { background: var(--accent-hover); color: var(--bg); text-decoration: none; }
+  .deal-checked { font-size: 0.7rem; color: var(--fg-muted); margin-top: 8px; }
+  .empty-state { grid-column: 1 / -1; text-align: center; padding: 48px 16px; color: var(--fg-muted); }
+  .empty-state svg { width: 48px; height: 48px; margin-bottom: 16px; opacity: 0.5; }
+  footer { padding: 24px 16px; border-top: 1px solid var(--border); margin-top: 32px; text-align: center; color: var(--fg-muted); font-size: 0.85rem; }
+  .deal-count { font-weight: 600; color: var(--fg); }
+  @media (max-width: 640px) {
+    .controls { flex-direction: column; }
+    .control-group { width: 100%; }
+    .deals-grid { grid-template-columns: 1fr; }
+    h1 { font-size: 1.4rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Black Friday Deal Finder</h1>
+    <p class="subtitle">Real deals found & checked by AI • <span id="deal-count" class="deal-count">0</span> deals</p>
+  </header>
+  <div class="controls">
+    <div class="control-group search-box">
+      <label for="search">Search</label>
+      <input type="search" id="search" placeholder="Product, store, category..." aria-label="Search deals">
+    </div>
+    <div class="control-group">
+      <label for="category">Category</label>
+      <select id="category"><option value="">All categories</option></select>
+    </div>
+    <div class="control-group">
+      <label for="store">Store</label>
+      <select id="store"><option value="">All stores</option></select>
+    </div>
+    <div class="control-group">
+      <label for="signal">Deal Signal</label>
+      <select id="signal"><option value="">All signals</option></select>
+    </div>
+    <div class="control-group">
+      <label for="sort">Sort by</label>
+      <select id="sort">
+        <option value="discount-desc">Best discount</option>
+        <option value="price-asc">Price: low to high</option>
+        <option value="price-desc">Price: high to low</option>
+        <option value="signal-priority">Deal quality</option>
+      </select>
+    </div>
+  </div>
+  <div class="deals-grid" id="deals-grid"></div>
+</div>
+<footer>
+  Deals checked on <span id="last-updated"></span> • Data from official store pages • <a href="#">About</a> • <a href="#">Methodology</a>
+</footer>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
